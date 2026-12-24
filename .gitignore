@@ -1,0 +1,33 @@
+# Secrets
+.env
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Data
+data/
+*.parquet
+*.csv
+
+# Models
+models/
+*.pkl
+*.joblib
+*.h5
+*.keras
+*.pt
+*.onnx
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
