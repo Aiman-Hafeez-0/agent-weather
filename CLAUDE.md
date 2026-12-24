@@ -131,5 +131,6 @@ src/
 notebooks/           # EDA
 app/                 # Streamlit dashboard
 tests/
+scripts/             # manual helper scripts (e.g. check_sources.py; real API calls)
 .github/workflows/
 ```

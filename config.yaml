@@ -47,6 +47,10 @@ openweather:
   enabled: true
   air_pollution_history_url: https://api.openweathermap.org/data/2.5/air_pollution/history
   chunk_days: 30             # days per OpenWeather history request
+  # Secondary source must fail fast: these override the `http` section for its session.
+  http:
+    retries: 2
+    timeout_seconds: 20
 
 # Causal imputation, applied in this order. Never uses future values.
 imputation:
@@ -70,6 +74,7 @@ http:
   retries: 5
   backoff_factor: 1.0            # sleep = backoff_factor * 2 ** (retry - 1)
   status_forcelist: [429, 500, 502, 503, 504]
+  redact_params: [appid, apikey, api_key, key, token]   # masked in logged URLs
 
 logging:
   level: INFO
