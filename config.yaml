@@ -58,6 +58,14 @@ imputation:
   fill_from_secondary: true      # 2. fill om_ columns from the equivalent owm_ column
   same_hour_lookback_days: 7     # 3. same hour on previous days, up to N days back
   flag_suffix: _imputed          # flag column suffix for imputed targets
+  # Open-Meteo column -> OpenWeather column used in step 2 (both in µg/m³).
+  secondary_map:
+    om_pm2_5: owm_pm2_5
+    om_pm10: owm_pm10
+    om_ozone: owm_o3
+    om_nitrogen_dioxide: owm_no2
+    om_sulphur_dioxide: owm_so2
+    om_carbon_monoxide: owm_co
 
 # Forecast target -> feature-store column.
 targets:
@@ -68,6 +76,18 @@ targets:
   uv: om_uv_index
   wind_speed: om_wind_speed_10m
   wind_direction: om_wind_direction_10m
+
+# Feature engineering (all causal: current and past values only, computed per city).
+features:
+  lags_hours: [1, 2, 3, 6, 12, 24]
+  rolling_windows_hours: [3, 6, 24]      # mean + std, window ends at the current hour
+  diff_hours: [1, 3, 24]                 # x(t) - x(t - k)
+  # Angles in degrees: lags/rolling/diffs use their sin/cos components instead.
+  circular_targets: [om_wind_direction_10m]
+  day_hours: [6, 18]                     # local hours counted as day (inclusive)
+  weekend_days: [5, 6]                   # local day_of_week, Monday = 0
+  # Raw history the hourly job must load so 24h lags/rolling windows are complete.
+  required_history_hours: 48
 
 http:
   timeout_seconds: 30
