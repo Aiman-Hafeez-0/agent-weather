@@ -7,3 +7,7 @@ pytest
 jupyter
 matplotlib
 seaborn
+# Hopsworks Python-only client. Must match the backend minor version (5.2). Pins pandas < 3.
+hopsworks[python]==5.2.*
+# Windows only: the extra installs hops-deltalake (Linux/macOS-arm64 only); same deltalake 1.4 API.
+deltalake==1.4.0; sys_platform == "win32"

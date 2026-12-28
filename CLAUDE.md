@@ -115,6 +115,8 @@ Flag imputed target values in `<col>_imputed` columns. **Never train on imputed 
 - Tests use pytest in `tests/`. **Never make real API calls in tests** — mock them.
 - Commands must work in Windows PowerShell.
 - Don't add libraries that aren't needed for the current task.
+- The `hopsworks` client version must match the Hopsworks backend **minor** version (currently **5.2**, pinned as `hopsworks[python]==5.2.*`). After any Hopsworks upgrade, check the version warning printed on login and re-pin.
+- On Windows, the `python` extra skips `hops-deltalake` (Linux/macOS-arm64 only), so `deltalake==1.4.0` is pinned for Windows in `requirements.txt`; never install both on the same machine.
 
 ## Repo layout
 
@@ -125,6 +127,8 @@ requirements.txt
 src/
   common/            # config, http, logging, hopsworks client
   ingestion/
+  features/          # feature engineering, validation
+  pipelines/         # runnable pipelines (feature pipeline: backfill / hourly)
   training/
   agents/
   drift/

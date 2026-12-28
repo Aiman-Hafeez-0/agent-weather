@@ -28,7 +28,10 @@ class City:
 
 
 def load_config(path: str | Path | None = None) -> dict[str, Any]:
-    """Load .env into the environment and return config.yaml as a dict.
+    """Load .env (if present) into the environment and return config.yaml as a dict.
+
+    Without a ``.env`` file (e.g. in GitHub Actions) secrets come from the process
+    environment. Variables already set in the environment are never overridden.
 
     Args:
         path: Path to the YAML file. Defaults to ``config.yaml`` at the repo root.
@@ -36,7 +39,12 @@ def load_config(path: str | Path | None = None) -> dict[str, Any]:
     Returns:
         The parsed configuration.
     """
-    load_dotenv(PROJECT_ROOT / ".env")
+    dotenv_path = PROJECT_ROOT / ".env"
+    if dotenv_path.exists():
+        load_dotenv(dotenv_path, override=False)
+        logger.debug("Loaded secrets from %s", dotenv_path)
+    else:
+        logger.debug("No .env file; reading secrets from environment variables")
     config_path = Path(path) if path else DEFAULT_CONFIG_PATH
     with config_path.open(encoding="utf-8") as f:
         cfg = yaml.safe_load(f) or {}

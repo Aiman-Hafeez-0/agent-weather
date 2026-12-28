@@ -26,3 +26,12 @@ python -m pytest
 
 - `config.yaml` — cities, API variables, backfill, imputation, targets, HTTP and paths. Add a city here; no code changes needed.
 - `.env` — API keys (see `.env.example`). Never committed.
+
+## Known issues
+
+- **Writing to Hopsworks from a local Windows machine fails.** `hdfs-native` aborts the insert with
+  `IOError 10053: connection aborted by the software in your host machine`; reads work.
+  So **all Hopsworks writes run in GitHub Actions** (e.g. *Actions → Backfill → Run workflow*, which runs
+  `python -m src.pipelines.feature_pipeline --mode backfill --source api`). The local machine is
+  used for development, reads and training only. CI needs the repository secrets
+  `HOPSWORKS_API_KEY`, `HOPSWORKS_PROJECT` and `OPENWEATHER_API_KEY`.

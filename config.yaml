@@ -47,6 +47,9 @@ openweather:
   enabled: true
   air_pollution_history_url: https://api.openweathermap.org/data/2.5/air_pollution/history
   chunk_days: 30             # days per OpenWeather history request
+  # Columns always present (NaN when OpenWeather returns nothing) so the
+  # feature-group schema never changes between runs.
+  columns: [owm_aqi_index, owm_co, owm_no, owm_no2, owm_o3, owm_so2, owm_pm2_5, owm_pm10, owm_nh3]
   # Secondary source must fail fast: these override the `http` section for its session.
   http:
     retries: 2
@@ -102,3 +105,47 @@ logging:
 
 paths:
   raw_dir: data/raw
+
+# Hopsworks Feature Store. Credentials come from .env (HOPSWORKS_API_KEY, HOPSWORKS_PROJECT).
+hopsworks:
+  host: null                     # null = Hopsworks serverless default
+  wait_for_insert_job: false     # true = block until the offline materialization job finishes
+  insert:
+    batch_rows: 5000             # rows per fg.insert call (large inserts abort on some networks)
+    retries: 3                   # extra attempts per failed batch
+    backoff_seconds: 5           # sleep = backoff_seconds * 2 ** (attempt - 1)
+  feature_groups:
+    raw:
+      name: weather_raw
+      version: 1
+      description: >-
+        Hourly ingested observations per city (UTC): Open-Meteo (om_) and OpenWeather (owm_)
+        values after causal imputation, with <target>_imputed flags and n_imputed.
+    features:
+      name: weather_features
+      version: 1
+      description: >-
+        Hourly model-ready features per city from build_features: local time features,
+        target lags, rolling mean/std, differences, wind u/v, heat index, is_day.
+  primary_key: [city, timestamp]
+  event_time: timestamp
+
+# Range checks before inserting. [min, max], null = unbounded. Rows failing any check are dropped.
+validation:
+  ranges:
+    om_relative_humidity_2m: [0, 100]
+    om_us_aqi: [0, null]
+    om_uv_index: [0, null]
+    om_precipitation: [0, null]
+    om_wind_speed_10m: [0, null]
+    om_wind_direction_10m: [0, 360]
+    om_temperature_2m: [-10, 55]       # Karachi bounds
+  # Per-city overrides of single columns, e.g. a colder city:
+  city_ranges: {}
+  #   lahore:
+  #     om_temperature_2m: [-5, 52]
+  max_logged_rows: 10                  # failing rows logged per check
+
+# Feature pipeline (python -m src.pipelines.feature_pipeline).
+feature_pipeline:
+  hourly_margin_hours: 24              # extra history on top of the longest look-back

@@ -334,3 +334,14 @@ def test_default_as_of_keeps_past_ranges_intact(monkeypatch: pytest.MonkeyPatch)
     df, _ = pipeline.run_ingestion(CFG, CITY, "2024-01-01", "2024-01-01", session=None,
                                    owm_session=object())
     assert len(df) == 24
+
+
+def test_run_ingestion_adds_empty_openweather_columns(monkeypatch: pytest.MonkeyPatch) -> None:
+    _mock_sources(monkeypatch, sources.empty_frame())
+    cfg = {**CFG, "openweather": {**CFG["openweather"],
+                                  "columns": ["owm_aqi_index", "owm_pm2_5", "owm_o3"]}}
+    df, _ = pipeline.run_ingestion(cfg, CITY, "2024-01-01", "2024-01-01", session=None,
+                                   owm_session=object())
+    assert {"owm_aqi_index", "owm_pm2_5", "owm_o3"} <= set(df.columns)
+    assert df["owm_pm2_5"].isna().all() and df["owm_pm2_5"].dtype == "float64"
+    assert str(df["owm_aqi_index"].dtype) == "Int64"

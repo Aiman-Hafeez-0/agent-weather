@@ -44,6 +44,25 @@ def _fetch_openweather(
     return frame
 
 
+def ensure_openweather_columns(df: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
+    """Add any missing ``openweather.columns`` as empty columns, so the schema is stable.
+
+    ``owm_aqi_index`` is a nullable integer (``Int64``); the pollutants are floats.
+    Unexpected extra ``owm_`` columns are kept but logged.
+    """
+    expected = list(cfg["openweather"].get("columns") or [])
+    out = df.copy()
+    for col in expected:
+        if col not in out:
+            out[col] = pd.Series(pd.NA if col == "owm_aqi_index" else float("nan"),
+                                 index=out.index,
+                                 dtype="Int64" if col == "owm_aqi_index" else "float64")
+    extra = [c for c in out.columns if c.startswith("owm_") and c not in expected]
+    if extra:
+        logger.warning("Unexpected OpenWeather columns %s; add them to openweather.columns", extra)
+    return out
+
+
 def resolve_as_of(as_of: datetime | pd.Timestamp | None = None) -> pd.Timestamp:
     """Return ``as_of`` as a UTC timestamp; ``None`` means now, floored to the hour."""
     if as_of is None:
@@ -115,6 +134,7 @@ def run_ingestion(
         frames.append(owm_frame)
 
     merged = drop_future_rows(merge_sources(hourly_index(start, end), frames), as_of)
+    merged = ensure_openweather_columns(merged, cfg)
     secondary_map = imp.get("secondary_map") if imp.get("fill_from_secondary", True) else {}
     df, report = impute(
         merged,
