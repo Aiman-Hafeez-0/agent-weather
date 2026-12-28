@@ -1,5 +1,7 @@
 # AgentWeather
 
+[![Feature pipeline (hourly)](https://github.com/Aiman-Hafeez-0/agent-weather/actions/workflows/feature_pipeline.yml/badge.svg)](https://github.com/Aiman-Hafeez-0/agent-weather/actions/workflows/feature_pipeline.yml)
+
 Forecasts six weather and air-quality metrics for Karachi **24 hours ahead**: US AQI, temperature, precipitation (amount + rain probability), humidity, UV index and wind (speed + direction).
 
 Pipeline: Open-Meteo / OpenWeather APIs → hourly feature pipeline → Hopsworks Feature Store → daily training → Hopsworks Model Registry → LangGraph agents (forecast, alerts, report, drift) → Streamlit dashboard. Scheduled with GitHub Actions.

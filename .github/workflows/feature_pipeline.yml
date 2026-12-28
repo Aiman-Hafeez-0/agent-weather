@@ -1,0 +1,38 @@
+# Hourly feature pipeline: ingest the recent past and insert new rows into Hopsworks
+# (weather_raw + weather_features). Only rows newer than what is stored are inserted.
+name: Feature pipeline (hourly)
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # every hour at :07 UTC, after the hour's data is published
+  workflow_dispatch:
+
+# Shared with backfill.yml so two jobs never write to Hopsworks at the same time.
+# Queue instead of cancelling: a cancelled write could leave a group half-filled.
+concurrency:
+  group: hopsworks-writes
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  hourly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Secrets only as env vars (no .env in CI); GitHub masks their values in logs.
+      HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+      HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+      OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      # Python 3.11 + pip cache + requirements.txt (shared with backfill.yml).
+      - uses: ./.github/actions/setup-python-env
+
+      # Exits non-zero if any insert batch fails after its retries, or if reading the
+      # latest stored timestamp fails -> the job goes red.
+      - name: Run hourly feature pipeline
+        run: python -m src.pipelines.feature_pipeline --mode hourly

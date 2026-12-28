@@ -1,0 +1,20 @@
+# Shared setup for every workflow that runs project code (backfill, hourly, ...).
+# Change setup here only, so all workflows stay in sync.
+name: Set up Python environment
+description: Python 3.11 with pip cache, then install requirements.txt.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+        cache: pip
+        cache-dependency-path: requirements.txt
+
+    # On Linux the hopsworks[python] extra brings hops-deltalake (delta write support).
+    - name: Install dependencies
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
