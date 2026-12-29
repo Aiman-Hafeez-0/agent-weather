@@ -7,6 +7,7 @@ pytest
 jupyter
 matplotlib
 seaborn
+statsmodels==0.15.*   # EDA: ACF/PACF, ADF test; later SARIMAX
 # Hopsworks Python-only client. Must match the backend minor version (5.2). Pins pandas < 3.
 hopsworks[python]==5.2.*
 # Windows only: the extra installs hops-deltalake (Linux/macOS-arm64 only); same deltalake 1.4 API.

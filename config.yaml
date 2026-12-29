@@ -149,3 +149,34 @@ validation:
 # Feature pipeline (python -m src.pipelines.feature_pipeline).
 feature_pipeline:
   hourly_margin_hours: 24              # extra history on top of the longest look-back
+
+# Alert rules: alert when `column <op> level`, one entry per severity level (ascending severity).
+# Columns: feature-store columns, or the derived `heat_index` (°C) and `rain_24h`
+# (precipitation summed over the trailing 24 hours, mm).
+alerts:
+  aqi:        {column: om_us_aqi,         op: ">",  levels: [100, 150, 200]}
+  heat_index: {column: heat_index,        op: ">=", levels: [32, 41, 54]}
+  cold:       {column: om_temperature_2m, op: "<",  levels: [10, 5]}
+  rain_24h:   {column: rain_24h,          op: ">=", levels: [10, 35, 65]}
+  uv:         {column: om_uv_index,       op: ">=", levels: [6, 8, 11]}
+  wind:       {column: om_wind_speed_10m, op: ">=", levels: [40, 62, 75]}
+
+# Time-based split (UTC dates, inclusive). Train up to train_end, validation up to
+# validation_end, test = everything after. Proposed in notebooks/01_eda.ipynb.
+split:
+  train_end: "2024-12-31"
+  validation_end: "2025-12-31"
+
+# Exploratory analysis (notebooks/01_eda.ipynb). Outputs are read by the dashboard.
+eda:
+  figures_dir: reports/figures/eda
+  summary_path: reports/eda_summary.json
+  acf_max_lag_hours: 168
+  rain_threshold_mm: 0.1          # an hour counts as rainy above this amount
+  zoom_days: 14
+  zoom_starts:                    # first local day of each 2-week zoom
+    summer: "2025-06-01"
+    winter: "2025-01-06"
+  wind_rose:
+    sectors: 16
+    speed_bins_kmh: [0, 5, 10, 20, 30, 40]   # last bin is open-ended
